@@ -1,4 +1,5 @@
 import type { CueSheet } from "./cue-sheet.schema.ts";
+import { sectionNames } from "./export.tool.ts";
 
 /** `planned` comes from the given sheet, `actual` from the song; null means the item is missing on that side. */
 export interface CueDifference { path: string; planned: string | number | null; actual: string | number | null }
@@ -28,8 +29,13 @@ export function compareCueSheets(planned: CueSheet, actual: CueSheet): CueDiffer
   for (const field of ["bpm", "meter", "offset", "bars"] as const) {
     if (planned[field] !== actual[field]) differences.push({ path: field, planned: planned[field], actual: actual[field] });
   }
-  const sections = compareItems("sections", ["role", "bars"], planned.sections, actual.sections);
-  const order = (sheet: CueSheet): string => sheet.sections.map((section) => section.id).join(" ");
+  // A sheet may repeat a section id; number it the way an exported song does before matching by id.
+  const named = (sheet: CueSheet): CueSheet["sections"] => {
+    const names = sectionNames(sheet.sections.map((section) => section.id));
+    return sheet.sections.map((section, index) => ({ ...section, id: names[index]! }));
+  };
+  const sections = compareItems("sections", ["role", "bars"], named(planned), named(actual));
+  const order = (sheet: CueSheet): string => named(sheet).map((section) => section.id).join(" ");
   const missing = sections.some((entry) => entry.planned === null || entry.actual === null);
   if (!missing && order(planned) !== order(actual)) sections.push({ path: "sections", planned: order(planned), actual: order(actual) });
   return [...differences, ...sections, ...compareItems("markers", ["kind", "bar", "beat"], planned.markers, actual.markers),

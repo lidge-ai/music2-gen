@@ -118,3 +118,13 @@ test("a loop mutes the tail that wraps onto its first bar", async () => {
   assert.equal(result.audio.left.length, 4 * BAR);
   assert.equal(peak(result.audio, RAMP, BEAT - RAMP), 0);
 });
+
+test("touching and overlapping silences stay silent across their join", () => {
+  for (const second of [{ id: "b", bar: 1, beat: 3, beats: 1 }, { id: "b", bar: 1, beat: 2.5, beats: 1.5 }]) {
+    const audio = createStereo(RATE, 2 * BAR); audio.left.fill(1);
+    // Listed out of order on purpose.
+    muteSilences(audio, { silences: [second, { id: "a", bar: 1, beat: 2, beats: 1 }], meter: 4, bpm: 120, startSeconds: 0, bodyFrames: 2 * BAR, loop: false });
+    assert.equal(peak(audio, BEAT + RAMP, 3 * BEAT - RAMP), 0);
+    assert.equal(audio.left[BEAT - 1], 1); assert.equal(audio.left[3 * BEAT], 1);
+  }
+});

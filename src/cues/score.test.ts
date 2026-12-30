@@ -135,3 +135,22 @@ test("editing the song changes the exported sheet by exactly that edit", () => {
   assert.equal(exported.sections.at(-1)!.bar, 12);
   assert.deepEqual(compareCueSheets(sheet, exported), [{ path: "bars", planned: 12, actual: 13 }, { path: "sections.reveal.bars", planned: 3, actual: 4 }]);
 });
+
+test("a hit is heard on every sixteenth of the bar under a full groove", async () => {
+  const markers = Array.from({ length: 16 }, (_, i) => ({ id: `h${i}`, kind: "hit", bar: i + 2, beat: 1 + i / 4 }));
+  for (const [genre, bpm] of [["house", 124], ["drill_uk", 138], ["trap", 170], ["lofi_hiphop", 75]] as const) {
+    const sheet = plan([["a", "hook", 18]], { bpm, markers });
+    const { audio } = await renderSong(validateSong(scoreSong(sheet, { genre }).song), "song.json");
+    assert.deepEqual(measureCues(sheet, audio).accents.filter((accent) => !accent.heard), [], genre);
+  }
+});
+
+test("a hit after the last chord keeps its kick and still fades before the end", async () => {
+  const sheet = plan([["a", "verse", 6]], { bpm: 109, markers: [{ id: "x", kind: "hit", bar: 6, beat: 3.75 }, { id: "z", kind: "hit", bar: 6, beat: 4.75 }] });
+  const { song } = scoreSong(sheet, { genre: "house" });
+  assert.equal(onsetsOf(song, "kick", 22.75, 23).length, 1);
+  assert.equal(onsetsOf(song, "kick", 23.75, 24).length, 0);
+  const { audio } = await renderSong(validateSong(song), "song.json");
+  assert.ok(audio.left.subarray(-100).every((sample) => Math.abs(sample) < 0.01));
+  assert.equal(measureCues(sheet, audio).ok, true, JSON.stringify(measureCues(sheet, audio)));
+});

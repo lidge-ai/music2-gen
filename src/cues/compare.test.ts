@@ -27,3 +27,14 @@ test("moved, missing, extra and reordered items are named by id", () => {
   const reordered = planned(); reordered.sections.reverse();
   assert.deepEqual(compareCueSheets(planned(), reordered), [{ path: "sections", planned: "a b c", actual: "c b a" }]);
 });
+
+test("a sheet that repeats a section id matches a song that replays the section", () => {
+  const parts = (...sections: [string, number][]): CueSheet => {
+    let bar = 1;
+    const list = sections.map(([id, bars]) => { const entry = { id, role: "verse", bar, bars }; bar += bars; return entry; });
+    return parseCueSheet({ kind: "cue-sheet", version: 1, bpm: 120, bars: bar - 1, sections: list });
+  };
+  assert.deepEqual(compareCueSheets(parts(["a", 4], ["b", 4], ["a", 4]), parts(["a", 4], ["b", 4], ["a-2", 4])), []);
+  assert.deepEqual(compareCueSheets(parts(["a", 4], ["b", 4], ["a", 2]), parts(["a", 4], ["b", 4], ["a-2", 4])),
+    [{ path: "bars", planned: 10, actual: 12 }, { path: "sections.a-2.bars", planned: 2, actual: 4 }]);
+});

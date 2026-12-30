@@ -69,3 +69,12 @@ test("a short file fails, a tail does not, and edges without audio are skipped",
   assert.deepEqual(report.accents.map((accent) => [accent.id, accent.heard]), [["first", true]]);
   assert.equal(report.ok, true);
 });
+
+test("a click where two silences meet is measured, while outer ramps are left out", () => {
+  const pair = parseCueSheet({ kind: "cue-sheet", version: 1, bpm: 120, bars: 4, sections: [{ id: "a", role: "hook", bar: 1, bars: 4 }],
+    silences: [{ id: "one", bar: 2, beat: 3, beats: 1 }, { id: "two", bar: 2, beat: 4, beats: 1 }] });
+  const audio = mix([...quiet.slice(0, 4), ...loud]);
+  assert.equal(measureCues(pair, audio).ok, true);
+  for (let i = -220; i < 220; i++) audio.left[7 * BEAT + i] = 0.5;
+  assert.deepEqual(measureCues(pair, audio).silences.map((gap) => gap.quiet), [false, false]);
+});

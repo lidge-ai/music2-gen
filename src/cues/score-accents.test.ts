@@ -27,7 +27,11 @@ test("hits, drops and the ending each strike on their beat, and ring out before 
   assert.deepEqual(cues.notes!.map((note) => [note.start, note.sample]), [[6.25, "impact:1"], [32, "impact"], [32, "subdrop"], [44, "impact:2"]]);
   assert.deepEqual(warnings, ["MARKER_AT_END:e: the song ends here, so no sound can start"]);
   assert.equal(cues.params!["impactDecay"], 1.5);
-  assert.equal(track([{ id: "h", kind: "hit", bar: 12, beat: 4 }]).track.params!["impactDecay"], 0.45);
+  assert.equal(cues.automation, undefined);
+  // A late strike keeps the shared decay and closes the fader instead.
+  const late = track([{ id: "h", kind: "hit", bar: 12, beat: 4 }]).track;
+  assert.equal(late.params!["impactDecay"], 1.5);
+  assert.deepEqual(late.automation, [{ target: "gain", points: [{ at: 0, value: -3 }, { at: 47.25, value: -3 }, { at: 48, value: -60 }] }]);
   const shared = track([{ id: "h", kind: "hit", bar: 12 }]).track.notes!;
   assert.deepEqual(shared.map((note) => note.sample), ["impact:1"]);
 });

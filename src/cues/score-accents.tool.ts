@@ -42,10 +42,13 @@ export function accentTrack({ sheet, rootMidi, resolveBeat, gain }: AccentOption
   }
   const accented = strikes.slice(1).includes(resolveBeat);
   if (!accented) notes.push({ start: resolveBeat, length: 1, sample: "impact:2", velocity: 0.6 });
-  // One decay serves the whole track: the latest strike must ring out before the file ends.
-  const room = (total - Math.max(...strikes)) * 60 / sheet.bpm;
+  // One decay serves the whole track and fits the ending. Later strikes keep it and are faded out instead.
+  const last = Math.max(...strikes);
+  const room = (total - resolveBeat) * 60 / sheet.bpm;
   const impactDecay = Math.round(Math.max(RING_MIN_S, Math.min(RING_MAX_S, room * 0.9)) * 1000) / 1000;
   const pitchHz = Math.round(440 * 2 ** ((rootMidi - 69) / 12) * 100) / 100;
-  return { warnings, track: { id: CUES_TRACK, kind: "drums", instrument: "sfx", gain,
+  const automation = last > resolveBeat ? { automation: [{ target: "gain", points: [{ at: 0, value: gain },
+    { at: last + (total - last) / 4, value: gain }, { at: total, value: -60 }] }] } : {};
+  return { warnings, track: { id: CUES_TRACK, kind: "drums", instrument: "sfx", gain, ...automation,
     params: { impactDecay, pitchHz, riserSemitones: 12 }, notes: notes.sort((a, b) => a.start - b.start) } };
 }

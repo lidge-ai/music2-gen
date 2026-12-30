@@ -33,7 +33,7 @@ Choose a genre whose BPM range contains the sheet's `bpm`. Outside it `score` st
 
 - `cues.markers` and `cues.silences`, in bars and beats of the whole arrangement;
 - the notes on the `cues` track, which are the risers and accents, in beats from the start: `(bar - 1) * 4 + beat - 1`. A riser note ends on its marker, so its `start` is the marker's beat minus its `length`;
-- on 808 songs, the bass `gain` lane, which closes the 808 over the last bar.
+- `gain` lanes that close a track at the end: the bass on 808 songs, and the `cues` track when a hit comes after the last chord.
 
 To move a drop, change its marker, its `impact` and `subdrop` notes and the riser that ends on it, then the kick and bass patterns around it. To lengthen a section, change its `bars`, then add the same amount to every marker, silence, `cues` note and automation point after it. Section patterns written as `<[...] [...]>` hold one entry per bar, so add an entry there too. `new --use` presets refuse a song with cues, because rearranging it would leave them behind.
 
@@ -50,4 +50,4 @@ After an edit, run the check again. When the change is intended, export the shee
 | Hit, drop | An onset lies within `--tolerance-ms` (default 30). |
 | Drop | Up to one bar after it is at least 1 dB louder than up to one bar before it, or holds 3 dB more of its energy above 2 kHz. A silence before the drop is not counted as "before". |
 
-It does not prove that the music sounds good, that a listener takes the onset for the accent, or that a riser is audible: a dense hi-hat line can supply an onset close to a late hit, and risers are compared as data only. Two drops less than about two bars apart leave short windows, and the second may fail to measure as a lift. A hit on the downbeat after the last bar cannot sound and is listed under `skipped`. Listen before delivery.
+It does not prove that the music sounds good, that a listener takes the onset for the accent, or that a riser is audible: a dense pattern can supply an onset close to a misplaced hit (in a test on all cards, 12% of positions halfway between sixteenths were still accepted at 20 ms), and risers are compared as data only. Two drops less than about two bars apart leave short windows, and the second may fail to measure as a lift; so may a drop in the last bar, where the music is already ringing out. A hit on the downbeat after the last bar cannot sound and is listed under `skipped`. Listen before delivery.

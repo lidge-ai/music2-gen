@@ -76,6 +76,11 @@ test("without -o both commands print their result; help lists them", () => folde
   const scored = await run(dir, "score", "plan.json", "--genre", "techno");
   assert.equal(scored.exit, 0); assert.equal(scored.out.data.song["genre"], "techno"); assert.match(scored.out.warnings[0]!, /^BPM_OUTSIDE_CARD:techno/);
   assert.deepEqual(await readdir(dir), ["plan.json"]);
+  for (const lufs of [["--lufs", "-16"], ["--lufs=-16"]]) {
+    const quiet = await run(dir, "score", "plan.json", "--genre", "house", ...lufs);
+    assert.equal(quiet.out.data.song["master"] && (quiet.out.data.song["master"] as { targetLufs: number }).targetLufs, -16);
+  }
+  assert.equal((await run(dir, "score", "plan.json", "--genre", "house", "--lufs", "--force")).exit, 2);
   const names = (await run(dir, "help")).out.data.commands.map((command) => command.name);
   assert.ok(names.includes("score") && names.includes("cues"));
 }));

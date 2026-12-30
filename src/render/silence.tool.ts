@@ -14,6 +14,20 @@ export interface SilenceWindow {
   loop: boolean;
 }
 
+/** Frame ranges of the silences in song order. Touching or overlapping ones join, so no sound slips through between them. */
+function joined(window: SilenceWindow, rate: number): { start: number; end: number }[] {
+  const frame = (beats: number): number => Math.round((beats * 60 / window.bpm - window.startSeconds) * rate);
+  const ranges: { start: number; end: number }[] = [];
+  const sorted = window.silences.map((gap) => ({ from: cueBeats(window.meter, gap), beats: gap.beats })).sort((a, b) => a.from - b.from);
+  for (const { from, beats } of sorted) {
+    const range = { start: frame(from), end: frame(from + beats) };
+    const last = ranges.at(-1);
+    if (last && range.start <= last.end) last.end = Math.max(last.end, range.end);
+    else ranges.push(range);
+  }
+  return ranges;
+}
+
 /**
  * Mute each cue silence in place. A window that starts outside the rendered body is clipped to it. A window that reaches the
  * end of the body also holds through the effects tail, because no later music brings the mix back; a loop has no tail and
@@ -22,10 +36,7 @@ export interface SilenceWindow {
 export function muteSilences(audio: StereoBuffer, window: SilenceWindow): void {
   const rate = audio.sampleRate;
   const frames = audio.left.length;
-  for (const gap of window.silences) {
-    const first = cueBeats(window.meter, gap);
-    const start = Math.round((first * 60 / window.bpm - window.startSeconds) * rate);
-    const end = Math.round(((first + gap.beats) * 60 / window.bpm - window.startSeconds) * rate);
+  for (const { start, end } of joined(window, rate)) {
     if (end <= 0 || start >= window.bodyFrames) continue;
     // Body length is rounded up to a frame, so allow for that rounding when testing the last beat.
     const hold = !window.loop && end >= window.bodyFrames - 1;

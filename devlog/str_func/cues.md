@@ -26,8 +26,8 @@ src/cues/
 
 1. Roles set density. Intro and outro keep hats and an answering melody (the outro adds a downbeat kick); a breakdown keeps the melody; a build drops the bass and snare and adds a snare roll that doubles its rate at half and three quarters; hook and groove play every card track; verse and bridge follow the card.
 2. The bar before each drop loses drums and bass. From the drop, kick and bass play to the end of the section and for at least four beats, whatever the role.
-3. The kick joins every hit.
-4. The last bar, or the second half of a one-bar final section that is not an outro, becomes one held root with an impact whose decay fits the time left. An 808 also gets a closing gain lane, because it rings past its step.
+3. The last bar, or the second half of a one-bar final section that is not an outro, becomes one held root with an impact whose decay fits the time left. An 808 also gets a closing gain lane, because it rings past its step.
+4. The kick joins every hit that leaves it 0.3 s to die away, and hats, snare and roll leave the sixteenth before the hit free. When a hit comes after the final chord, the `cues` track closes its fader over the remaining time.
 
 `grid.tool.ts` continues 14-step hat lines to 16 steps. The boom_bap, drill_ny and trap cards spell their hats two steps short, which plays seven even hats against a 16-step beat; the cards themselves are unchanged.
 

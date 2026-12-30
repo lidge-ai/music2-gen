@@ -18,6 +18,8 @@ export const ROLL_TRACK = "roll";
 const PHRASE_BARS = 8;
 /** Beats of kick and bass that follow every drop, whatever the section's role is. */
 const DROP_BEATS = 4;
+/** Seconds a kick needs to die away. */
+const KICK_ROOM_S = 0.3;
 
 function input(message: string, fix?: string): never { throw new Music2Error("E_INPUT", message, fix === undefined ? {} : { fix }); }
 
@@ -119,13 +121,20 @@ function shapeDrops({ sheet, steps, base, lines }: Grid): void {
   });
 }
 
-/** The kick joins every hit, so the accent has a body under dense patterns too. */
+/** The kick joins each hit and the sixteenth before it is cleared, so the accent stands out under dense patterns too. A hit too close to the end would cut it off. */
 function strikeHits({ sheet, steps, base, lines }: Grid): void {
+  const last = sheet.bars * steps - KICK_ROOM_S * sheet.bpm / 60 * STEPS_PER_BEAT;
   for (const marker of sheet.markers) {
     const at = cueBeats(sheet.meter, marker) * STEPS_PER_BEAT;
-    if (marker.kind !== "hit" || at >= sheet.bars * steps) continue;
+    if (marker.kind !== "hit" || at > last) continue;
     const bar = lines.get("kick")![Math.floor(at / steps)]!;
     if (bar[at % steps] === REST) bar[at % steps] = firstToken(base.get("kick")!);
+    // A ringing hat or snare one sixteenth earlier would cover the accent.
+    const before = Math.ceil(at) - 1;
+    if (before >= 0) for (const track of ["hats", "snare", ROLL_TRACK]) {
+      const earlier = lines.get(track)![Math.floor(before / steps)]!;
+      if (before % steps < earlier.length) earlier[before % steps] = REST;
+    }
   }
 }
 
@@ -149,7 +158,7 @@ function resolveEnding({ steps, base, lines }: Grid, beat: number, bpm: number):
   for (const [track, bars] of lines) {
     const bar = bars[Math.floor(at / steps)]!;
     const token = ["kick", "bass", "melody"].includes(track) ? firstToken(base.get(track)!) : null;
-    const tail = token === null ? [REST, ...restBar(rest - 1)] : [ring > 1 ? `${token}@${ring}` : token,
+    const tail = token === null ? restBar(rest) : track === "kick" ? [token, ...restBar(rest - 1)] : [ring > 1 ? `${token}@${ring}` : token,
       ...(rest > ring ? [rest - ring > 1 ? `${REST}@${rest - ring}` : REST] : [])];
     bar.splice(from, rest, ...tail);
   }
@@ -170,9 +179,9 @@ export function scoreSong(sheet: CueSheet, options: ScoreOptions): ScoreResult {
   const grid: Grid = { sheet, steps, base, lines: new Map([...base.keys(), ROLL_TRACK].map((track) => [track, []])) };
   layRoles(song, grid);
   shapeDrops(grid);
-  strikeHits(grid);
   const beat = resolveBeat(sheet);
   resolveEnding(grid, beat, sheet.bpm);
+  strikeHits(grid);
 
   const snare = song.tracks.find((track) => track.id === "snare")!;
   const roll: Track = { id: ROLL_TRACK, kind: "drums", instrument: snare.instrument, velocity: 0.45, gain: (snare.gain ?? 0) - 3,
