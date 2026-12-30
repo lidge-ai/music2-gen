@@ -32,6 +32,18 @@ Analyze warnings are advisory measurements of whole-file six-band power. `LOW_EN
 
 **020 integration note — loop render and analyze checks:** A song with `loop:true` renders the whole song as one loop body: the effects tail wraps onto its start, `loopStartSample` is 0, and `loopEndSample` is the exclusive output-frame count. `render --bars` is invalid for a loop song. Song-backed analyze can report `SECTION_LOUDNESS_FLAT` from ungated `flow.sectionMeans` and `LOOP_SEAM_DISCONTINUITY` from the loop boundary; WAV-only analysis has neither song-backed check. These warnings are advisory measurements, not a claim that audio was heard.
 
+## Score to picture
+
+A cue sheet ([schema](../schema/cue-sheet.v1.json)) holds the timing of a film or a song: tempo, sections, markers (`drop`, `hit`, `riser`) and silences. Bars and beats are one-based and authoritative; seconds are derived and are recomputed on input. See the [scoring guide](../skills/music2/references/film-score.md) for editing a scored song.
+
+| Command | Arguments, flags, defaults, and result |
+| --- | --- |
+| `music2 score cues.json --genre house -o song.json --json` | Composes an ordinary, editable song from a genre card that fits the sheet: same BPM, bar count, section IDs and cues, `tailSeconds` 0. `--genre id` is required. `--key 'A minor'`, `--seed n` (default 1), `--title text` and `--lufs n` (-30 to -6, default -14) are optional. Without `-o`, `data.song` holds the song. An existing output returns `E_ACCESS` (exit 4) unless `--force` is given. The same input gives the same song. Returns `E_INPUT` (exit 2) for a meter the card cannot serve, an `offset` other than 0, repeated section IDs, or a hit or drop inside a silence. Warnings: `BPM_OUTSIDE_CARD`, `RISER_NO_ROOM`, `MARKER_AT_END`. |
+| `music2 cues song.json -o cues.json --json` | Exports the sheet the song plays. `data.sheet` is always present; `-o` also writes the file, with `--force` to replace one. Each arrangement placement becomes a section, and a repeated section ID gets `-2`, `-3`. `source` holds the song's file name and SHA-256. A sheet holds at most 64 sections and 1024 bars. |
+| `music2 cues song.json --against cues.json --wav score.wav --json` | Compares the song with a sheet and, with `--wav`, measures a full-song render: silences at or below -50 dBFS RMS, an onset within `--tolerance-ms` (1 to 200, default 30) of every hit and drop, and a lift of 1 dB in level or 3 dB in the share above 2 kHz across every drop. A match returns `data.report`; a mismatch exits 6 with the same object in `error.details.report`. |
+
+The report is `{ok, differences:[{path, planned, actual}], audio?}`. `audio` holds `ok`, `durationS`, `plannedDurationS`, `longEnough`, `toleranceMs`, `limits`, `silences:[{id, startS, endS, dbfs, quiet}]`, `accents:[{id, kind, atS, nearestS, offsetMs, heard, liftDb?, brightnessLiftDb?, lifted?}]` and `skipped:[{id, reason}]`. The lift fields belong to drops with music on both sides. `dbfs`, `nearestS` and `offsetMs` are null when the file has no audio or no onset there.
+
 ## Match track and layer levels
 
 `music2 balance song.json --section drop --reference kick --target bass=-2 --target bass.growl=-8 --apply --json`
@@ -118,7 +130,7 @@ The version values above illustrate the envelope. A failure has `{ "ok": false, 
 | 3 | Missing ffmpeg or unsupported capability. | `E_CAPABILITY`, `E_FFMPEG_MISSING` |
 | 4 | File access or critic provider failure. | `E_ACCESS`, `E_PROVIDER` |
 | 5 | Audio rendering failure. | `E_RENDER` |
-| 6 | Lint or library pitch QA failure. | `E_QA` |
+| 6 | Lint, library pitch or cue sheet QA failure. | `E_QA` |
 | 7 | Interrupted operation or timeout. | `E_INTERRUPTED`, `E_TIMEOUT` |
 
 ## Environment

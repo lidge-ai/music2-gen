@@ -3,7 +3,9 @@ import { Music2Error } from "../shared/index.ts";
 
 export const STEPS_PER_BEAT = 4;
 export const REST = "~";
+/** Parser bounds: pattern characters and the count of one `!n` repeat. */
 const PATTERN_LIMIT = 4000;
+const REPEAT_LIMIT = 64;
 export type Bar = string[];
 
 function split(text: string): string[] {
@@ -55,7 +57,7 @@ function cycleOf(bars: string[]): string {
   const runs: string[] = [];
   for (let i = 0; i < items.length;) {
     let count = 1;
-    while (items[i + count] === items[i]) count++;
+    while (count < REPEAT_LIMIT && items[i + count] === items[i]) count++;
     const text = items[i]! === REST ? REST : `[${items[i]!}]`;
     runs.push(count > 1 ? `${text}!${count}` : text);
     i += count;

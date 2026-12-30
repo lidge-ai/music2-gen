@@ -49,6 +49,7 @@ This produces five bars: the two-bar verse repeats twice, followed by one breakd
 | `fx` | Optional shared `reverb` and/or `delay` bus settings. | `null`; legacy send processors |
 | `tracks` | Required array of 1–32 track objects with unique IDs. | — |
 | `audioTracks` | Optional array of 0–16 audio tracks with song-relative WAV clips. | Absent |
+| `cues` | Optional markers and silences for picture sync; see [Cues](#cues). | Absent |
 | `sections` | Required array of 1–64 section objects with unique IDs. | — |
 | `arrangement` | Required array of 1–256 section references. | — |
 
@@ -141,6 +142,26 @@ This example uses two synth layers on bass and a kick-only drum layer. After `mu
   ],
   "sections": [{ "id": "groove", "bars": 2, "role": "groove" }],
   "arrangement": [{ "section": "groove" }]
+}
+```
+
+## Cues
+
+`cues` ties a song to a picture. It is optional, and a song without it renders the same bytes as before. `music2 score` fills it in and `music2 cues` exports it.
+
+| Field | Type and accepted values | Default |
+| --- | --- | --- |
+| `cues.markers[]` | Up to 256 of `{id, kind, bar, beat?}`. `kind` is `drop` (main lift), `hit` (one accent) or `riser` (a build-up that ends here). Markers are data only; ordinary tracks make the sound. A marker may sit on the downbeat after the last bar. | Empty |
+| `cues.silences[]` | Up to 64 of `{id, bar, beat?, beats}`. `beats` is a length of 0.25–64 in steps of 0.25 and must end by the last bar. | Empty |
+
+`bar` counts bars of the whole arrangement from 1, repeats included. `beat` is a quarter-note position in the bar, from 1 in steps of 0.25, default 1. IDs follow the track ID syntax and are unique across markers and silences.
+
+Render mutes the whole mix inside a silence, including reverb and delay returns and tails, with a 5 ms ramp inside each edge. This happens before loudness targeting and limiting, in the stems and returns as well, so exported stems still sum to the pre-master. Bar crops place the window by song time. A silence that ends on the last bar line also holds through the effects tail; in a `loop` song it applies after the tail has wrapped. Editable MIDI, ALS and DAWproject exports do not carry silences and return a `CUE_SILENCES_RENDER_ONLY:<count>` warning.
+
+```text
+"cues": {
+  "markers": [{ "id": "lift", "kind": "riser", "bar": 9 }, { "id": "drop", "kind": "drop", "bar": 9 }],
+  "silences": [{ "id": "breath", "bar": 8, "beat": 4, "beats": 1 }]
 }
 ```
 

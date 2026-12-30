@@ -29,3 +29,5 @@ export type { AnalysisJson, AnalysisArtifacts, BeatMap, FlowAnalysis } from "./a
 
 export { parseTarget, gatedLevel, resolveWindow, measureSong, planChanges, applyChanges, balanceSong } from "./balance/index.ts";
 export type { BalanceTarget, BalanceWindow, BalanceRow, BalanceChange, BalanceReport, BalanceOptions } from "./balance/index.ts";
+export { CUE_SHEET_JSON_SCHEMA, parseCueSheet, withSeconds, exportCueSheet, compareCueSheets, measureCues, scoreSong } from "./cues/index.ts";
+export type { AccentCheck, CueDifference, CueExport, CueMarker, CueMeasurement, CueSection, CueSheet, CueSilence, CueSource, ScoreOptions, ScoreResult, SilenceCheck } from "./cues/index.ts";

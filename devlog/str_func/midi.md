@@ -49,3 +49,5 @@ CC7 uses `round(127×10^(dB/40))`; CC10 uses `round(64+63×pan)`. Incoming CC7 0
 ## Layer projection warnings
 
 `projectToSmf` copies `LAYERS_FLATTENED:<trackId>:<count>` warnings from ProjectIR before appending MIDI-specific warnings. Layers do not add MIDI tracks, notes, programs or channels: ProjectIR retains the main source. Warning propagation leaves SMF bytes unchanged and does not mutate ProjectIR. Other IR warnings retain their existing handling at DAW/IR export boundaries.
+
+`CUE_SILENCES_RENDER_ONLY:<count>` is copied from ProjectIR in the same way.

@@ -47,7 +47,7 @@ See [CLI reference](docs/cli.md) for flags, outputs, errors, and environment var
 
 ## Song source and examples
 
-Song v1 has a BPM, tracks with one-bar mini-notation patterns, sections that may override or mute tracks, and an arrangement that orders and repeats sections. A numeric seed controls generated choices. See the [field reference](docs/song-format.md) and [JSON Schema](schema/song.v1.json).
+Song v1 has a BPM, tracks with one-bar mini-notation patterns, sections that may override or mute tracks, and an arrangement that orders and repeats sections. A numeric seed controls generated choices. See the [field reference](docs/song-format.md) and [JSON Schema](schema/song.v1.json). To fit music to a film cut, `music2 score` composes from a cue sheet and `music2 cues` checks the result; see [score to picture](docs/cli.md#score-to-picture).
 
 Start with [drill at 140 BPM](examples/drill-140.song.json), or generate a starter with `new`. The example set also includes `trap-150.song.json`, `boom-bap-90.song.json`, `lofi-75.song.json`, and `house-124.song.json` under `examples/`, plus `pop-transition`, `lofi-textures`, `cinematic-cue`, and `game-spark-loop`, which show the virtual instruments (piano, electric piano, strings, brass, choir, mallets), drum-kit characters, and transition effects.
 

@@ -25,5 +25,6 @@ The index table below is kept in sync with `src/`.
 | balance | balance.md | active |
 | recipes | recipes.md | active |
 | usecases | usecases.md | active |
+| cues | cues.md | active |
 | critic | critic.md | active |
 | sfx | sfx.md | active |

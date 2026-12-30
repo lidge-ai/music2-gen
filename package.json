@@ -36,6 +36,7 @@
       "default": "./bin/package-main.mjs"
     },
     "./schema/song.v1.json": "./schema/song.v1.json",
+    "./schema/cue-sheet.v1.json": "./schema/cue-sheet.v1.json",
     "./package.json": "./package.json"
   },
   "types": "./dist/index.d.ts",

@@ -108,7 +108,7 @@ void test("drum patterns reject notes and note patterns reject drum names", () =
 void test("each published top-level property is accepted by validation", () => {
   const song = fixture();
   Object.assign(song, { genre: "test", meter: { numerator: 4, denominator: 4 }, seed: 0, swing: 0.5,
-    sampleRate: 48000, tailSeconds: 0, loop: true, useCase: "game_loop", master: { gainDb: 0, ceilingDb: -1, targetLufs: -14 } });
+    sampleRate: 48000, tailSeconds: 0, loop: true, useCase: "game_loop", master: { gainDb: 0, ceilingDb: -1, targetLufs: -14 }, cues: {} });
   assert.deepEqual(Object.keys(SONG_JSON_SCHEMA.properties).sort(), [...Object.keys(song), "fx", "audioTracks"].sort());
   assert.equal(validateSong(song).sampleRate, 48000);
 });
@@ -116,6 +116,7 @@ void test("each published top-level property is accepted by validation", () => {
 void test("new optional fields are absent from legacy resolved JSON", () => {
   const song = validateSong(fixture());
   assert.equal("audioTracks" in song, false);
+  assert.equal("cues" in song, false);
   for (const track of song.tracks) {
     assert.equal("notes" in track, false);
     assert.equal("automation" in track, false);
