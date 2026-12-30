@@ -8,6 +8,8 @@ export { parseTarget, resolveLanes, validateDawFields, resolveDawTrack, resolveA
 export type { NoteInput, ResolvedNote, PointInput, LaneInput, ResolvedPoint, ResolvedLane, AutomationTarget,
   StretchInput, ResolvedStretch, ClipInput, ResolvedClip, AudioTrackInput, ResolvedAudioTrack } from "./song-daw.schema.ts";
 export type { ResolvedInsert } from "../render/fx/fx.schema.ts";
+export { MARKER_KINDS, cueBeats, cuePositionIssues } from "./song-cues.schema.ts";
+export type { MarkerKind, SongCues, SongMarker, SongSilence, ResolvedCues } from "./song-cues.schema.ts";
 export { appendListEvents } from "./timeline-notes.tool.ts";
 export { loadSong } from "./load.tool.ts";
 export { jsonErrorLocation, jsonErrorOffset } from "./json-location.tool.ts";

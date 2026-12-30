@@ -15,6 +15,8 @@ src/song/
 ├── song.test.ts         # schema, cross-reference, pattern validation cases
 ├── song-daw.schema.ts   # optional note lists, audio clips and automation contract
 ├── song-daw.test.ts     # DAW field bounds, paths and resolved defaults
+├── song-cues.schema.ts  # optional markers and silences, position rules
+├── song-cues.test.ts    # cue positions, unique names and resolved defaults
 ├── song-layers.schema.ts # layer shape, voice/FX checks and resolved defaults
 ├── song-layers.test.ts  # layer bounds, identities and compatibility vectors
 ├── load.tool.ts         # JSON file loading and read/parse diagnostics
@@ -246,3 +248,7 @@ consumers in other feature folders use the public barrel.
 `Track.layers?: Layer[]` and `ResolvedTrack.layers?: ResolvedLayer[]` add up to eight sources per track. `song-layers.schema.ts` publishes `LAYER_JSON_SCHEMA`, `MAX_LAYERS`, `MAX_LAYER_INSERTS`, `Layer` and `ResolvedLayer` through the song boundary. IDs are track-local, unique and bounded; `main` is reserved. Notes layers permit integer transpose -36..36; drums layers permit `only` atom filters. Gain, pan, velocity, explicit built-in params and at most six inserts are checked with existing voice and FX owners. Sampled sources reject even empty explicit params.
 
 Absent or empty layers stay absent in resolved JSON. Layer defaults are transpose/gain/pan 0, velocity 1, explicit params `{}`, inserts `[]`, and `only:null`. Timeline still produces one event stream per main track. Layer transpose overflow is handled at render by dropping notes and warning, not rejected statically. See `docs/song-format.md` for validated examples.
+
+## Cues
+
+`Song.cues?: SongCues` and `ResolvedSong.cues?: ResolvedCues` hold arrangement-absolute markers and silences. Absent stays absent; `{}` resolves to two empty lists. `cuePositionIssues(cues, meter, bars, path)` and `cueBeats(meter, position)` are shared with `src/cues`, so a song and a cue sheet accept the same positions. Positions are checked after every other rule passes, because they need the expanded bar count.

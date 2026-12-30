@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { packageRoot } from "../shared/index.ts";
 import { buildTimeline, validateSong } from "../song/index.ts";
 import { buildProject } from "./build.tool.ts";
+import { projectToSmf } from "../midi/index.ts";
 
 const basic = (tracks: object[], extras: Record<string, unknown> = {}) => ({
   version: 1, title: "IR fixture", bpm: 120, seed: 13, key: "C minor", tracks,
@@ -218,4 +219,14 @@ test("user identity remains filesystem-free and does not become a song-relative 
   assert.deepEqual(ir.tracks.map((track) => track.type === "audio" ? null : track.instrument), [
     { kind: "user", id: "unimported" }, { kind: "user", id: "unimported-kit" }]);
   assert.deepEqual(ir.samples, []);
+});
+
+test("rendered silences are reported once because editable projections omit them", () => {
+  const tracks = [{ id: "kick", kind: "drums", instrument: "drums", pattern: "bd" }];
+  const song = validateSong(basic(tracks, { cues: { silences: [{ id: "gap", bar: 1, beat: 4, beats: 1 }] } }));
+  const ir = buildProject(song, buildTimeline(song));
+  assert.deepEqual(ir.warnings, ["CUE_SILENCES_RENDER_ONLY:1"]);
+  assert.ok(projectToSmf(ir).warnings.includes("CUE_SILENCES_RENDER_ONLY:1"));
+  const markersOnly = validateSong(basic(tracks, { cues: { markers: [{ id: "hit", kind: "hit", bar: 1 }] } }));
+  assert.equal(buildProject(markersOnly, buildTimeline(markersOnly)).warnings?.length ?? 0, 0);
 });

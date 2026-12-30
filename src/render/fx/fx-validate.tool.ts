@@ -70,7 +70,7 @@ export function checkFields(value: unknown, rule: Rule, path: string, issues: Is
     if (!Array.isArray(value)) { issues.push({ path, message: "must be an array" }); return; }
     if (value.length < Number(rule["minItems"]) || value.length > Number(rule["maxItems"])) {
       issues.push({ path, message: path.endsWith(".automation") && rule["maxItems"] === 32 ? "at most 32 lanes" :
-        `item count must be ${String(rule["minItems"])}..${String(rule["maxItems"])}` });
+        `item count must be ${Number(rule["minItems"] ?? 0)}..${String(rule["maxItems"])}` });
     }
     value.forEach((item: unknown, index) => checkFields(item, rule["items"] as Rule, `${path}[${index}]`, issues));
     return;
@@ -89,6 +89,8 @@ export function checkFields(value: unknown, rule: Rule, path: string, issues: Is
     if (rule["minimum"] !== undefined && value < Number(rule["minimum"])) issues.push({ path, message: "below minimum" });
     if (rule["exclusiveMinimum"] !== undefined && value <= Number(rule["exclusiveMinimum"])) issues.push({ path, message: "below minimum" });
     if (rule["maximum"] !== undefined && value > Number(rule["maximum"])) issues.push({ path, message: "above maximum" });
+    if (rule["multipleOf"] !== undefined && !Number.isInteger(value / Number(rule["multipleOf"])))
+      issues.push({ path, message: `must be a multiple of ${Number(rule["multipleOf"])}` });
     return;
   }
   if (type === "boolean" && typeof value !== "boolean") issues.push({ path, message: "must be a boolean" });

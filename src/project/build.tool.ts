@@ -128,6 +128,7 @@ export function buildProject(song: ResolvedSong, timeline: Timeline): ProjectIR 
   const perBar = barTicks(song.meter.numerator);
   const quantization = { events: 0, inexact: 0, maxErrorTicks: 0 };
   const warnings: string[] = [];
+  if (song.cues?.silences.length) warnings.push(`CUE_SILENCES_RENDER_ONLY:${song.cues.silences.length}`);
   const notes = projectedNotes(song, timeline, quantization);
   const sampleMap = new Map<string, ProjectSample>();
   const addSample = (sample: ProjectSample): void => { sampleMap.set(sampleKey(sample), sample); };

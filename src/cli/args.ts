@@ -14,7 +14,7 @@ function parseOptions(argv: string[], spec: CommandSpec): { values: Record<strin
   rejectDuplicateScalars(argv, spec);
   try {
     return parseArgs({
-      args: argv,
+      args: joinNegativeNumbers(argv, spec),
       options: {
         json: { type: "boolean" },
         help: { type: "boolean", short: "h" },
@@ -28,6 +28,19 @@ function parseOptions(argv: string[], spec: CommandSpec): { values: Record<strin
       fix: `run music2 ${spec.name} --help`,
     });
   }
+}
+
+/** node:util calls `--lufs -16` ambiguous. A number is never a flag here, so pass it on as `--lufs=-16`. */
+function joinNegativeNumbers(argv: string[], spec: CommandSpec): string[] {
+  const joined: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]!; const next = argv[i + 1];
+    if (arg === "--") return [...joined, ...argv.slice(i)];
+    const value = arg.startsWith("--") && spec.options[arg.slice(2)]?.type === "string" && next !== undefined && /^-\d+(?:\.\d+)?$/.test(next);
+    joined.push(value ? `${arg}=${next}` : arg);
+    if (value) i++;
+  }
+  return joined;
 }
 
 /** A repeated scalar flag (e.g. two --bpm) is ambiguous; node:util keeps the last silently, so reject it (devlog 040 args.ts row). */

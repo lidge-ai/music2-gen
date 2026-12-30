@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Add `music2 score`: compose an editable song from a genre card that fits a cue sheet, with matching tempo, bars and section IDs, risers that end on their marker, an accent on every hit and drop, and an exact length.
+- Add `music2 cues`: export the cue sheet a song plays, or check a song and its rendered WAV against one with `--against` and `--wav` (exit 6 on a mismatch).
+- Add `schema/cue-sheet.v1.json`, also exported from the package, and the library functions `parseCueSheet`, `scoreSong`, `exportCueSheet`, `compareCueSheets` and `measureCues`.
+- Add optional `cues` to Song v1: `markers` for picture sync and `silences` that mute the rendered mix, stems and returns, tails included. Songs without `cues` render the same bytes as before. Editable MIDI, ALS and DAWproject exports warn with `CUE_SILENCES_RENDER_ONLY`.
+
 ## 0.4.0
 
 - Add `music2 library` for local Apple sample content on macOS: `scan` finds Logic Pro and GarageBand sample roots (Alchemy, Ultrabeat/Drum Machine Designer, Logic Samples, GarageBand Sampler Files; `MUSIC2_SAMPLE_ROOTS` or `--root` override), `find` searches the cached index, `import` turns a multisample folder into an SFZ instrument or a drum folder into a kit under `MUSIC2_HOME/instruments/<id>`, and `verify` renders notes and checks their pitch. Import decodes WAV and AIFF/AIFC, measures each file's real pitch (Alchemy file names are often whole octaves off), writes 24-bit WAV with key zones and loops, maps drum names to `bd sd cp hh oh rim perc tom cr rd` with indexed variants, and replaces an existing import transactionally with `--force`. `scan` exits 3 when no library exists. Imported content never enters the package or the repository.

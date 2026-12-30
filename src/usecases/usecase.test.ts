@@ -109,3 +109,9 @@ test("bed, loop and type beat apply source structure and mix choices", () => {
     assert.notEqual(previous?.patterns?.melody, current?.patterns?.melody);
   }
 });
+
+test("a song with cues is not rearranged, because its positions are absolute", () => {
+  const song = newSong({ genre: "house" });
+  song.cues = { markers: [{ id: "drop", kind: "drop", bar: 9 }] };
+  assert.throws(() => applyUseCase(song, "game_loop"), { code: "E_INPUT", message: "use case cannot rearrange a song with cues" });
+});

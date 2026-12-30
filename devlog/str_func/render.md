@@ -11,6 +11,8 @@ src/render/
 ├── render.tool.ts              # validation and render entry point
 ├── render.test.ts              # end-to-end PCM and render validation
 ├── mixer.tool.ts               # instrument/audio summing, effects, mastering
+├── silence.tool.ts             # mute cue silences in mixes, stems and returns
+├── silence.test.ts             # ramps, crops, loops, tails and stem sums
 ├── mix-static.tool.ts          # unchanged legacy mono/stereo summing law
 ├── mix-automated.tool.ts       # smoothed fader/pan/send and insert curves
 ├── plugin.tool.ts              # optional structural plugin processor seam and output checks
@@ -293,3 +295,7 @@ The only runtime package dependency is the pinned `bun` runtime. Tests use `node
 
 `RenderOptions.layerTaps?: (tap: LayerTap) => void` captures only layered tracks. `LayerTap` contains `trackId`, `source:"main"|"layer"`, optional `layerId`, and stereo `audio`. Each tap follows source inserts/gain/pan, precedes track inserts and loop-tail folding, and uses the cropped render window's origin. A post-fader stem is `<track>`; source identities are `<track>.main` and `<track>.<layer>`. Pitch overflow emits `LAYER_NOTES_DROPPED:<track>.<layer>:<count>` once per affected layer. Layer drum vocabularies and insert chains are validated at the existing boundaries.
 - `mixer-master.tool.ts` holds `masterAudio` (loudness targeting, soft clip and look-ahead limiting), split out of `mixer.tool.ts`; `layers.tool.ts` renders a layered track source (main + layers after layer inserts, gain and pan) before the unchanged track chain.
+
+## Cue silences
+
+`muteSilences(audio, window)` joins touching or overlapping silences and applies raised-cosine ramps of `SILENCE_RAMP_MS` inside each resulting window. `mixTracks` calls it after effect returns and loop folding, on the mix and on every stem and return, so the pre-master sum still holds; it runs once more on the mix when master inserts are present. The nested render that supplies full-history returns for a crop drops `cues`, so each ramp is applied once. Songs without silences skip all of this. `layerTaps` are captured before track processing and stay unmuted.

@@ -36,6 +36,8 @@ src/cli/
     ├── library.test.ts  # option, cache and pitch QA command contracts
     ├── recipes.ts       # list or inspect genre cards
     ├── recipes.test.ts  # recipe command output cases
+    ├── score.ts         # compose a song from a cue sheet
+    ├── cues.ts          # export a cue sheet, or check a song and WAV against one
     ├── new.ts           # construct and optionally write starter song
     ├── new.test.ts      # starter flags and write cases
     ├── lint.ts          # static findings and QA exit policy
@@ -59,7 +61,7 @@ used by both parsing and help text.
 
 At this source snapshot the registry contains `help`, `version`, `schema`,
 `validate`, `events`, `render`, `doctor`, `analyze`, `recipes`, `new`, `lint`,
-`critique`, `skill`, `sfx`, `export`, `import`, `slice`, `instruments`, `library`, and `balance`.
+`critique`, `skill`, `sfx`, `export`, `import`, `slice`, `instruments`, `library`, `score`, `cues`, and `balance`.
 
 ## Key Function Signatures
 
@@ -171,6 +173,8 @@ they have no separately exported `run` function.
 | `analyze` | `commands/analyze.ts` | One WAV or song JSON path; optional `--song` and `--out`; returns artifacts and summary. |
 | `library` | `commands/library.ts` | Local scan/find/import/verify/list; confined imports and pitch QA. |
 | `recipes` | `commands/recipes.ts` | Zero or one recipe ID; returns summaries or a full card. |
+| `score` | `commands/score.ts` | Cue sheet to song; required `--genre`; optional key, seed, title, LUFS, output and `--force`. |
+| `cues` | `commands/cues.ts` | Song to `data.sheet`; with `--against`, `data.report` or exit 6 with `error.details.report`. |
 | `new` | `commands/new.ts` | Required `--genre`; optional arrangement, preset, seconds, BPM, key, seed, title, and output path. |
 | `lint` | `commands/lint.ts` | One song JSON path; optional genre override and strict QA policy. |
 | `critique` | `commands/critique.ts` | One WAV/song path; optional model, base URL, and excerpt seconds. |
@@ -420,3 +424,5 @@ The checks job runs bun run audit:assets after privacy scan. scripts/asset-audit
 `src/balance`. The handler returns one `CommandResult` with the balance report in `data`,
 render/planning warnings, a human table, and the song artifact only when `--apply` changes gains.
 The registry exposes its options through normal command help and strict parsing.
+
+`cue-files.ts` serves `score` and `cues`: `loadCueSheet(path)`, `readJson(path, label)` with the SHA-256 of the bytes read, and `writeJson(path, value, inputs, force)`, which stages the file and refuses to replace an existing one without force.

@@ -53,3 +53,5 @@ The public library API (`src/index.ts`) and `music2 export ir` use `src/project/
 ## Layer projection
 
 `buildProject` appends one `LAYERS_FLATTENED:<trackId>:<count>` warning per track with nonempty layers, in song-track order. Main instruments, notes and sample references remain the editable projection; layer identities and extra notes are not serialized into IR. Absent or empty layers add no warning and preserve legacy IR JSON. ALS/DAWproject already surface IR warnings, MIDI copies the layer warning subset, and the IR CLI envelope carries the full optional list. Frozen stems retain all rendered sources within one track stem.
+
+A song with cue silences adds one `CUE_SILENCES_RENDER_ONLY:<count>` warning, because editable projections keep the notes under a silence.
