@@ -12,6 +12,7 @@ import { mixAudioTracks } from "./audio-tracks.tool.ts";
 import type { RenderOptions, RenderResult, RenderStem } from "./render.schema.ts";
 import { mergeParams, resolveVoice } from "./voices/registry.tool.ts";
 import { selectEvents } from "./select.tool.ts";
+import { muteSilences } from "./silence.tool.ts";
 import { mixDry, mixStereo } from "./mix-static.tool.ts";
 import { mixAutomated, prepareTrackCurves, sendActive } from "./mix-automated.tool.ts";
 import { createDecodeBudget } from "../sampler/index.ts";
@@ -21,6 +22,13 @@ import { hasLayers, loadLayerInstruments, renderLayeredSource, layerNoteWarnings
 const RIFF_LIMIT = 0xffffffff;
 function renderError(message: string, frame?: number): Music2Error {
   return new Music2Error("E_RENDER", message, frame === undefined ? {} : { details: { frame } });
+}
+
+/** Pre-roll returns stay unmuted so the caller applies each silence exactly once. */
+function withoutCues(song: ResolvedSong): ResolvedSong {
+  const copy = { ...song };
+  delete copy.cues;
+  return copy;
 }
 
 export async function mixTracks(song: ResolvedSong, timeline: Timeline, songPath: string,
@@ -211,7 +219,7 @@ export async function mixTracks(song: ResolvedSong, timeline: Timeline, songPath
     { master: audio, reverb: reverbSend, delay: delaySend }, stems, timeline, options.stems === true, decodeBudget) : null;
   const fullReturns = start > 0 && (song.audioTracks?.length || song.tracks.some((track) => track.automation?.length)) &&
     (song.tracks.some((track) => sendActive(track, "reverb") || sendActive(track, "delay")) || audioFlags?.reverbActive || audioFlags?.delayActive)
-    ? (await mixTracks(song, timeline, songPath, { bars: { start: 0, end }, returns: true, decodeBudget,
+    ? (await mixTracks(withoutCues(song), timeline, songPath, { bars: { start: 0, end }, returns: true, decodeBudget,
       ...(options.external ? { external: options.external } : {}), ...(options.mastering ? { mastering: options.mastering } : {}) })).returns : null;
   const cropReturn = (wet: StereoBuffer): StereoBuffer => {
     const crop = createStereo(song.sampleRate, frames);
@@ -257,6 +265,11 @@ export async function mixTracks(song: ResolvedSong, timeline: Timeline, songPath
     for (const stem of stems) stem.audio = { ...stem.audio,
       left: stem.audio.left.subarray(0, bodyFrames), right: stem.audio.right.subarray(0, bodyFrames) };
   }
+  const silences = song.cues?.silences.length ? { silences: song.cues.silences, meter: song.meter.numerator, bpm: song.bpm,
+    startSeconds: start * timeline.secondsPerBar, bodyFrames, loop: song.loop } : null;
+  if (silences) for (const part of [output, ...stems.map((stem) => stem.audio), returns?.reverb, returns?.delay]) {
+    if (part) muteSilences(part, silences);
+  }
   const premaster = options.premaster ? { ...output, left: output.left.slice(), right: output.right.slice() } : undefined;
   if (returns && options.stems) {
     const components = [...stems.map((stem) => stem.audio), returns.reverb, returns.delay].filter(
@@ -281,6 +294,8 @@ export async function mixTracks(song: ResolvedSong, timeline: Timeline, songPath
   }
   if (song.master.fx?.length) applyInsertChain(output, song.master.fx,
     { sampleRate: song.sampleRate, bpm: song.bpm }, "master");
+  // Master inserts have memory, so their own ringing is muted as well.
+  if (silences && song.master.fx?.length) muteSilences(output, silences);
   const levels = masterAudio(output, song, options.mastering);
   return { audio: output, stems, ...(returns ? { returns } : {}), ...(premaster ? { premaster } : {}),
     ...(pluginRan ? { deterministic: false as const } : {}),

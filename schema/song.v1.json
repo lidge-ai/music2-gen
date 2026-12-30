@@ -2114,6 +2114,85 @@
           }
         }
       }
+    },
+    "cues": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "markers": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "bar"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+              },
+              "kind": {
+                "enum": [
+                  "drop",
+                  "hit",
+                  "riser"
+                ]
+              },
+              "bar": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "beat": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 12.75,
+                "multipleOf": 0.25
+              }
+            }
+          }
+        },
+        "silences": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "bar",
+              "beats"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+              },
+              "bar": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "beat": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 12.75,
+                "multipleOf": 0.25
+              },
+              "beats": {
+                "type": "number",
+                "minimum": 0.25,
+                "maximum": 64,
+                "multipleOf": 0.25
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

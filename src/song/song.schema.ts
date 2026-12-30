@@ -7,6 +7,8 @@ import { audioTracksRule, automationRule, notesRule, pluginChainRule, resolveAud
 import { checkFields, fxRule, masterFxRule, resolvedBus, resolvedInserts, trackFxRule, validateFxFields } from "../render/fx/fx-validate.tool.ts";
 import { checkLayers, LAYER_JSON_SCHEMA, resolveLayers } from "./song-layers.schema.ts";
 import type { Layer, ResolvedLayer } from "./song-layers.schema.ts";
+import { cuePositionIssues, CUES_JSON_SCHEMA, resolveCues } from "./song-cues.schema.ts";
+import type { ResolvedCues, SongCues } from "./song-cues.schema.ts";
 import type { AudioTrackInput, LaneInput, NoteInput, PluginUse, ResolvedAudioTrack, ResolvedLane, ResolvedNote } from "./song-daw.schema.ts";
 export { validateFxFields } from "../render/fx/fx-validate.tool.ts";
 
@@ -24,6 +26,8 @@ export interface Song {
   fx?: { reverb?: Partial<ReverbBusParams>; delay?: Partial<DelayBusParams> };
   tracks: Track[]; sections: Section[]; arrangement: { section: string; repeats?: number }[];
   audioTracks?: AudioTrackInput[];
+  /** Positions for picture sync. Markers are data; silences mute the rendered mix. */
+  cues?: SongCues;
 }
 export interface Track {
   id: string; kind: "drums" | "notes"; instrument: string; pattern?: string;
@@ -62,6 +66,7 @@ export interface ResolvedSong {
   tracks: ResolvedTrack[]; sections: ResolvedSection[];
   arrangement: { section: string; repeats: number }[];
   audioTracks?: ResolvedAudioTrack[];
+  cues?: ResolvedCues;
 }
 
 const id = { type: "string", pattern: "^[a-z][a-z0-9_-]{0,31}$" };
@@ -113,6 +118,7 @@ const songProperties = {
     type: "object", required: ["section"], additionalProperties: false, properties: arrangementProperties,
   } },
   audioTracks: audioTracksRule(trackFxRule),
+  cues: CUES_JSON_SCHEMA,
 };
 export const SONG_JSON_SCHEMA = {
   $schema: "https://json-schema.org/draft/2020-12/schema", title: "music2 song v1", type: "object",
@@ -220,6 +226,12 @@ export function validateSong(input: unknown): ResolvedSong {
     if (issues.length === 0 && (input["audioTracks"] !== undefined || tracks.some((raw) => object(raw) &&
       (raw["notes"] !== undefined || raw["automation"] !== undefined ||
         (typeof raw["instrument"] === "string" && (raw["instrument"].startsWith("sfz:") || raw["instrument"].startsWith("lib:") || raw["instrument"].startsWith("user:"))))))) validateDawFields(input, issues);
+    if (issues.length === 0 && input["cues"] !== undefined) {
+      const song = input as unknown as Song;
+      const lengths = new Map(song.sections.map((section) => [section.id, section.bars]));
+      const bars = song.arrangement.reduce((sum, entry) => sum + lengths.get(entry.section)! * (entry.repeats ?? 1), 0);
+      issues.push(...cuePositionIssues(song.cues!, song.meter?.numerator ?? 4, bars, "$.cues"));
+    }
   }
   if (issues.length) throw new Music2Error("E_SCHEMA", `song has ${issues.length} issue(s)`, { details: { issues } });
   validateFxFields(input);
@@ -252,5 +264,6 @@ export function validateSong(input: unknown): ResolvedSong {
     sections: song.sections.map((section) => ({ id: section.id, bars: section.bars, role: section.role ?? null, patterns: { ...section.patterns } })),
     arrangement: song.arrangement.map(({ section, repeats }) => ({ section, repeats: repeats ?? 1 })),
     ...(song.audioTracks === undefined ? {} : { audioTracks: resolveAudioTracks(song)! }),
+    ...(song.cues === undefined ? {} : { cues: resolveCues(song.cues) }),
   };
 }
